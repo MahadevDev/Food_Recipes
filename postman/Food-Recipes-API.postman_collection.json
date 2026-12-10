@@ -1,0 +1,232 @@
+{
+  "info": {
+    "_postman_id": "4e8d1c8b-504c-4caa-a627-0195d7fd2c46",
+    "name": "Food Recipes API - Local CRUD Verification",
+    "description": "Run against a disposable test database only. This collection registers a uniquely named test account, logs in, creates/reads/updates/deletes one recipe, and verifies deletion. The API has no user-delete endpoint, so the test account remains in the configured database. The base URL defaults to localhost:5005.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Register disposable test account",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Registration returns 201 and a token', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.token).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('token', body.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Test\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"confirmPassword\": \"{{testPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Login disposable test account",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login returns a JWT', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.token).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('token', body.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Create recipe",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Recipe is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body._id).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('recipeId', body._id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Verification Recipe\",\n  \"category\": \"Testing\",\n  \"recipeType\": \"Vegetarian\",\n  \"description\": \"Disposable API verification record\",\n  \"ingredients\": [\"test ingredient\"],\n  \"instructions\": \"Delete after verification\",\n  \"prepTime\": 5,\n  \"price\": 0\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/recipe"
+      }
+    },
+    {
+      "name": "Read recipe list",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Recipe list contains created recipe', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const recipes = pm.response.json();",
+              "  const recipe = recipes.find((item) => item._id === pm.collectionVariables.get('recipeId'));",
+              "  pm.expect(recipe).to.be.an('object');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/auth/recipe"
+      }
+    },
+    {
+      "name": "Update recipe",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Recipe update is persisted', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body._id).to.eql(pm.collectionVariables.get('recipeId'));",
+              "  pm.expect(body.title).to.eql('Postman Verification Recipe Updated');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Verification Recipe Updated\",\n  \"category\": \"Testing\",\n  \"recipeType\": \"Vegetarian\",\n  \"description\": \"Updated disposable API verification record\",\n  \"ingredients\": [\"updated test ingredient\"],\n  \"instructions\": \"Delete after verification\",\n  \"prepTime\": 7,\n  \"price\": 0\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/recipe/{{recipeId}}"
+      }
+    },
+    {
+      "name": "Delete recipe",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Recipe is deleted', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().message).to.eql('Recipe deleted successfully');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/auth/recipe/{{recipeId}}"
+      }
+    },
+    {
+      "name": "Confirm recipe is absent",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deleted recipe is absent from list', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const recipes = pm.response.json();",
+              "  pm.expect(recipes.some((item) => item._id === pm.collectionVariables.get('recipeId'))).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/auth/recipe"
+      }
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('testEmail')) {",
+          "  pm.collectionVariables.set('testEmail', `ft${Date.now().toString().slice(-8)}@gmail.com`);",
+          "  pm.collectionVariables.set('testPassword', 'FoodTest!2026');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5005" },
+    { "key": "testEmail", "value": "" },
+    { "key": "testPassword", "value": "" },
+    { "key": "token", "value": "" },
+    { "key": "recipeId", "value": "" }
+  ]
+}
